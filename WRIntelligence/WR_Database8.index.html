@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>WR Intelligence Database | Secure Access</title>
+    <style>
+        :root {
+            --primary: #00f2ff;
+            --secondary: #bc13fe;
+            --danger: #ff0055;
+            --warning: #ffae00;
+            --bg: #050505;
+            --card-bg: rgba(20, 20, 25, 0.95);
+            --text: #ffffff;
+        }
+
+        body.hacker-theme {
+            --primary: #00ff41;
+            --secondary: #008f11;
+            --danger: #ff0033;
+            --warning: #d4ff00;
+            --bg: #000800;
+            --card-bg: rgba(0, 15, 0, 0.95);
+        }
+
+        body, html {
+            margin: 0; padding: 0;
+            font-family: 'Segoe UI', sans-serif;
+            background-color: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+            transition: background-color 0.4s ease;
+        }
+
+        #themeToggle, #backToTop {
+            position: fixed; z-index: 1100;
+            padding: 10px 18px; background: rgba(0, 0, 0, 0.8);
+            border: 2px solid var(--primary); color: var(--primary);
+            border-radius: 8px; cursor: pointer; font-family: monospace;
+            font-weight: bold; text-transform: uppercase; display: none;
+        }
+        #themeToggle { top: 20px; right: 20px; }
+        #backToTop { bottom: 20px; right: 20px; }
+
+        #loginOverlay {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: radial-gradient(circle at center, #1a1a2e 0%, #050505 100%);
+            display: flex; justify-content: center; align-items: center; z-index: 9999;
+        }
+        .login-box {
+            background: rgba(255, 255, 255, 0.03); padding: 40px;
+            border-radius: 20px; border: 1px solid var(--primary);
+            text-align: center; backdrop-filter: blur(15px); width: 350px;
+        }
+        .login-box input {
+            width: 100%; padding: 15px; margin: 10px 0; border-radius: 8px;
+            border: 1px solid rgba(255, 255, 255, 0.1); background: rgba(0, 0, 0, 0.6);
+            color: white; text-align: center; font-size: 1rem; outline: none;
+        }
+        .login-box button {
+            width: 100%; padding: 15px; margin-top: 15px; background: var(--primary);
+            border: none; border-radius: 8px; font-weight: bold; cursor: pointer; color: #000;
+        }
+
+        #welcomeScreen {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: var(--bg); display: none; justify-content: center;
+            align-items: center; z-index: 10000; flex-direction: column;
+        }
+        .welcome-text { font-size: 3rem; text-transform: uppercase; letter-spacing: 8px; opacity: 0; text-align: center; }
+        .scanner-line { width: 100%; height: 3px; background: var(--primary); position: absolute; box-shadow: 0 0 20px var(--primary); }
+
+        @keyframes scanMove { 0% { top: 0%; } 100% { top: 100%; } }
+        @keyframes textReveal { 0% { opacity: 0; transform: scale(0.9); } 50% { opacity: 1; } 100% { opacity: 0; } }
+
+        #mainContent { display: none; padding: 60px 20px; flex-direction: column; align-items: center; width: 100%; box-sizing: border-box; }
+        .search-wrapper { width: 100%; max-width: 700px; margin-bottom: 50px; position: sticky; top: 20px; z-index: 100; }
+        #searchInput {
+            width: 100%; padding: 20px; border-radius: 15px; border: 2px solid var(--primary);
+            background: rgba(10, 10, 15, 0.95); color: white; font-size: 1.2rem; outline: none;
+        }
+        .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 20px; width: 100%; max-width: 1400px; }
+        .card { background: var(--card-bg); border: 1px solid rgba(255, 255, 255, 0.05); border-radius: 15px; padding: 20px; cursor: pointer; transition: 0.3s; }
+        .card:hover { transform: translateY(-5px); border-color: var(--primary); }
+        .id-text { font-family: monospace; font-size: 1.5rem; color: var(--primary); font-weight: bold; }
+        .badge { font-size: 0.7rem; padding: 4px 10px; border-radius: 4px; text-transform: uppercase; margin-bottom: 10px; display: inline-block; font-weight: bold; border: 1px solid; }
+        .badge-hacking { color: var(--danger); border-color: var(--danger); }
+        .badge-tanking { color: var(--warning); border-color: var(--warning); }
+        .badge-other { color: var(--secondary); border-color: var(--secondary); }
+    </style>
+</head>
+<body style="overflow: hidden;">
+
+    <button id="themeToggle" onclick="toggleTheme()">Theme: Purple</button>
+    <button id="backToTop" onclick="window.scrollTo({top: 0, behavior: 'smooth'})">↑ Top</button>
+
+    <div id="loginOverlay">
+        <div class="login-box">
+            <h2>WR INTEL LOCK</h2>
+            <input type="password" id="accessCode" placeholder="Clearance Password">
+            <button onclick="authorize()">Decrypt</button>
+            <p id="errorMsg" style="color:var(--danger); display:none; margin-top:15px;">UNAUTHORIZED ACCESS</p>
+        </div>
+    </div>
+
+    <div id="welcomeScreen">
+        <div class="scanner-line" id="scanner"></div>
+        <div class="welcome-text" id="welcomeMsg">Welcome</div>
+    </div>
+
+    <div id="mainContent">
+        <header style="text-align: center; margin-bottom: 40px;">
+            <h1 style="letter-spacing: 10px; text-transform: uppercase; color: var(--primary);">Verified Blacklist</h1>
+            <div id="stats" style="font-family: monospace; color: var(--primary);">Loading...</div>
+        </header>
+
+        <div class="search-wrapper">
+            <input type="text" id="searchInput" placeholder="Search Verified IDs, Clans, or Reasons...">
+        </div>
+
+        <div class="grid" id="playerGrid"></div>
+
+        <footer style="margin-top: 100px; padding: 40px; text-align: center; opacity: 0.5; font-family: monospace;">
+            WR SURVEILLANCE UNIT | Made by the.real.gordon.ramsay
+        </footer>
+    </div>
+
+    <script>
+        // STRICTLY USER-PROVIDED DATA (130 RECORDS)
+        const players = [
+            {id: "CNXG50", platform: "Android", type: "hacking", reason: "Infinite Aegis / Dux abilities", clan: "398141 (6SQ)"},
+            {id: "01544I", platform: "Android", type: "hacking", reason: "Bedwetter Infinite Ability & Ocho", clan: "N/A"},
+            {id: "0U57L1", platform: "Android", type: "hacking", reason: "Infinite Dux abilities", clan: "(!YPA)"},
+            {id: "0WU3TH", platform: "Android", type: "hacking", reason: "Ophion infinite ability", clan: "389936 (DREAD)"},
+            {id: "0ZD8YL", platform: "iOS", type: "hacking", reason: "Jumping Ravager Bug (Hitbox)", clan: "18647 (SAGE)"},
+            {id: "1KOMKA", platform: "Android", type: "hacking", reason: "Infinite Mauler dashes + Darklight", clan: "32410 (LOA)"},
+            {id: "1Z7WU9", platform: "Android", type: "hacking", reason: "Infinite Ravager abilities", clan: "452162"},
+            {id: "21K0CL", platform: "iOS", type: "hacking", reason: "Speed & Damage Hacks", clan: "147824 (REN)"},
+            {id: "22NN1H", platform: "iOS", type: "hacking", reason: "Speed & Damage Hacks", clan: "147824 (REN)"},
+            {id: "31QK20", platform: "iOS", type: "hacking", reason: "Speed hacks / No clipping", clan: "494478"},
+            {id: "386EL5", platform: "Android", type: "hacking", reason: "Infinite Titan Ability Mauler", clan: "N/A"},
+            {id: "3FH0AQ", platform: "Android", type: "hacking", reason: "Infinite Hellburner ability", clan: "513041 (hom)"},
+            {id: "3MV33S", platform: "Android", type: "hacking", reason: "Infinite Mauler dashes", clan: "NO CLAN"},
+            {id: "3MYBGR", platform: "Android", type: "hacking", reason: "Cronos Infinite Ability & Health", clan: "214007 (CRN)"},
+            {id: "3RE9C4", platform: "iOS", type: "hacking", reason: "Infinite Ability, Speed, Damage", clan: "147824 (REN)"},
+            {id: "3SYGU5", platform: "Android", type: "hacking", reason: "Infinite Ability DUX", clan: "368280 (CAGRI TIMI)"},
+            {id: "3ZJOY8", platform: "Android", type: "hacking", reason: "Infinite Ability, Speed, Damage", clan: "147824 (REN)"},
+            {id: "400EQY", platform: "Android", type: "hacking", reason: "Infinite Ability Raptor", clan: "393268"},
+            {id: "4ETX49", platform: "Android", type: "hacking", reason: "Jumping Ravager Bug (Hitbox)", clan: "18647 (SAGE)"},
+            {id: "50G4WW", platform: "Android", type: "hacking", reason: "Infinite Phase Shift & Ability", clan: "N/A"},
+            {id: "53CD1Z", platform: "Android", type: "hacking", reason: "Infinite Ability & Speed Hacks", clan: "458183 (KINGS)"},
+            {id: "5LGNOC", platform: "Android", type: "hacking", reason: "Infinite Ability & Fast Shooting", clan: "520536 (27 CM)"},
+            {id: "5NVSB6", platform: "Android", type: "hacking", reason: "Flying, Infinite Ability Ravager", clan: "147824 (REN)"},
+            {id: "5SOYJ8", platform: "Android", type: "hacking", reason: "Infinite Ability Raptor / Phase Shift", clan: "473704 (UP)"},
+            {id: "6OUHOL", platform: "Android", type: "hacking", reason: "Hellburner hacker", clan: "491468"},
+            {id: "703TGT", platform: "Android", type: "hacking", reason: "Cronos Infinite Ability & Health", clan: "214007 (CRN)"},
+            {id: "7SB7BZ", platform: "PC", type: "hacking", reason: "Infinite Ability", clan: "N/A"},
+            {id: "82J3ZX", platform: "PC", type: "hacking", reason: "Jumping Ravager bug", clan: "N/A"},
+            {id: "86PAT6", platform: "Android", type: "hacking", reason: "Infinite Phase Shift (Bolt/Indra)", clan: "N/A"},
+            {id: "903VG9", platform: "Android", type: "hacking", reason: "Flying UE Arthur + Blastwaves", clan: "82100 (IRON)"},
+            {id: "9BWKXM", platform: "Android", type: "hacking", reason: "Jumping Ravager / Inf. Bombshell", clan: "449352 / 379999"},
+            {id: "9C4TN2", platform: "Android", type: "hacking", reason: "Infinite stealth Lynx", clan: "NO CLAN"},
+            {id: "9F6K4K", platform: "PC", type: "hacking", reason: "Infinite Ability & Healing", clan: "N/A"},
+            {id: "9IBR1C", platform: "Android", type: "hacking", reason: "Infinite Luchador jumps", clan: "509586 (MEO)"},
+            {id: "9MHED5", platform: "Android", type: "hacking", reason: "Infinite Sword Flight Ability", clan: "330549 (CNDQC)"},
+            {id: "A5DRFI", platform: "Android", type: "hacking", reason: "Hellburner Infinite abilities", clan: "427082 (FreePlayer)"},
+            {id: "ADP6T9", platform: "Android", type: "hacking", reason: "Under-map glitching", clan: "54931 (x x x)"},
+            {id: "AEZYEU", platform: "Android", type: "hacking", reason: "Infinite Ability & Healing", clan: "214007 (CRN)"},
+            {id: "B28E5H", platform: "Android", type: "hacking", reason: "Hellburner teleporting + Inf ability", clan: "361250 (YUME)"},
+            {id: "BDI49X", platform: "iOS", type: "hacking", reason: "Infinite Unstable Conduit & Abilities", clan: "19999"},
+            {id: "BOQBML", platform: "Android", type: "hacking", reason: "Infinite Unstable Conduit", clan: "290652 (GANG:)"},
+            {id: "BQNS3Q", platform: "Android", type: "hacking", reason: "Infinite Newton Ability", clan: "447820 (WRT)"},
+            {id: "C65RKM", platform: "iOS", type: "hacking", reason: "Infinite ability Raptor", clan: "427538"},
+            {id: "CI0KVJ", platform: "iOS", type: "hacking", reason: "Cronos Infinite Ability & Health", clan: "214007 (CRN)"},
+            {id: "CRN8QR", platform: "Android", type: "hacking", reason: "Infinite ability Pathfinder", clan: "427538"},
+            {id: "CZFT4Y", platform: "Android", type: "hacking", reason: "Infinite Ravager abilities", clan: "NO CLAN"},
+            {id: "D0JFOQ", platform: "Android", type: "hacking", reason: "Infinite Abilities", clan: "477873 (WAR)"},
+            {id: "D313NG", platform: "Android", type: "hacking", reason: "Infinite Phase Shift / Pathfinders", clan: "424643 (WHAR)"},
+            {id: "DIPJTU", platform: "Android", type: "hacking", reason: "Infinite Phase shift / Ability Nether", clan: "58153"},
+            {id: "DPPIQ0", platform: "iOS", type: "hacking", reason: "Jumping Ravager Bug", clan: "N/A"},
+            {id: "DS8KGW", platform: "Android", type: "hacking", reason: "Infinite Ravager abilities", clan: "473468"},
+            {id: "EGMWF6", platform: "Android", type: "hacking", reason: "Infinite Ability Typhon", clan: "446731"},
+            {id: "EUGTM1", platform: "Android", type: "hacking", reason: "Cronos hacker clan involvement", clan: "214007 (CRN)"},
+            {id: "G4G4AV", platform: "iOS", type: "hacking", reason: "Jumping Ravager Bug (Hitbox)", clan: "237027 (SAGE)"},
+            {id: "GLUAPZ", platform: "Android", type: "hacking", reason: "Ravager inf health", clan: "N/A"},
+            {id: "GVN0R9", platform: "Android", type: "hacking", reason: "Floating Bagliore + Inf healing", clan: "218489 (WLEG)"},
+            {id: "H1VT65", platform: "Android", type: "hacking", reason: "Infinite Ability", clan: "N/A"},
+            {id: "HV98RD", platform: "PC", type: "hacking", reason: "Speed Bug, No Cooldowns", clan: "N/A"},
+            {id: "IMCFLA", platform: "Android", type: "hacking", reason: "Infinite Ability & Healing", clan: "214007 (CRN)"},
+            {id: "INAGJN", platform: "Android", type: "hacking", reason: "Infinite Phase Shift & Ability", clan: "N/A"},
+            {id: "IY6GO1", platform: "Android", type: "hacking", reason: "Infinite Pathfinder abilities", clan: "436135"},
+            {id: "J996US", platform: "iOS", type: "hacking", reason: "Jumping Ravager Bug (Hitbox)", clan: "18647 (SAGE)"},
+            {id: "JPX7DR", platform: "Android", type: "hacking", reason: "Infinite Ability & Healing", clan: "214007 (CRN)"},
+            {id: "KCJ27E", platform: "Android", type: "hacking", reason: "Jumping Ravager Bug (Hitbox)", clan: "18647 (SAGE)"},
+            {id: "KIXLS4", platform: "Android", type: "hacking", reason: "Infinite Ability, Teleportation", clan: "N/A"},
+            {id: "KKBVIX", platform: "Android", type: "hacking", reason: "Blatant Hacking / Tanking", clan: "18821"},
+            {id: "KWHAP5", platform: "Android", type: "hacking", reason: "Hacking/Bug Abuse", clan: "N/A"},
+            {id: "KX9GYO", platform: "Android", type: "hacking", reason: "Infinite Phase Shift & Ability", clan: "N/A"},
+            {id: "LFQ9OI", platform: "PC", type: "hacking", reason: "Speed Bug, No Cooldowns", clan: "N/A"},
+            {id: "LL851I", platform: "Android", type: "hacking", reason: "Speed Hacks, No Cooldowns", clan: "254477"},
+            {id: "LM7SWW", platform: "Android", type: "hacking", reason: "Eiffel hacker no CD flight", clan: "17920"},
+            {id: "LTSED9", platform: "Android", type: "hacking", reason: "Orochi & Ocho spamming", clan: "N/A"},
+            {id: "MFLIWR", platform: "Android", type: "hacking", reason: "Infinite Ability Murometz & Lynx", clan: "457345"},
+            {id: "MQG86K", platform: "iOS", type: "hacking", reason: "Jumping Ravager Bug (Hitbox)", clan: "18647 (SAGE)"},
+            {id: "MWGACY", platform: "Android", type: "hacking", reason: "Nether/Hades Infinite Phase Shift", clan: "21319 (Neld)"},
+            {id: "N7L3SN", platform: "Android", type: "hacking", reason: "Infinite Newton chokes", clan: "NO CLAN"},
+            {id: "NNPKDV", platform: "Android", type: "hacking", reason: "Inf. Shield Sword while shooting", clan: "514760 (onr)"},
+            {id: "NX8CG5", platform: "Android", type: "hacking", reason: "Cronos Infinite Ability & Health", clan: "214007 (CRN)"},
+            {id: "O3YFOR", platform: "Android", type: "hacking", reason: "Infinite Dux abilities", clan: "NO CLAN"},
+            {id: "OBTFKY", platform: "Android", type: "hacking", reason: "Cronos Infinite Ability & Health", clan: "351138 (SPYON)"},
+            {id: "P8FYV2", platform: "PC", type: "hacking", reason: "Jumping Ravager Bug (Hitbox)", clan: "18647 (SAGE)"},
+            {id: "PNXUHX", platform: "Android", type: "hacking", reason: "Immortal Bjorn / Pathfinder", clan: "NO CLAN"},
+            {id: "PQVOVS", platform: "Android", type: "hacking", reason: "Inf. ability, teleporting Hellburner", clan: "NO CLAN"},
+            {id: "PVO4GJ", platform: "Android", type: "hacking", reason: "Infinite Ravager abilities", clan: "244131"},
+            {id: "Q6NEJI", platform: "iOS", type: "hacking", reason: "Inf. Hellburner/Dux/Arthur", clan: "147824 (REN)"},
+            {id: "R2UYXE", platform: "Android", type: "hacking", reason: "Jumping Ravager Bug (Hitbox)", clan: "18647 (SAGE)"},
+            {id: "RDFJ5P", platform: "Android", type: "hacking", reason: "Hellburner teleporting + inf ability", clan: "515427"},
+            {id: "RIDJJ8", platform: "PC", type: "hacking", reason: "Infinite Ability, Flying", clan: "NO CLAN"},
+            {id: "RXVX4E", platform: "Android", type: "hacking", reason: "Hellburner hacker", clan: "N/A"},
+            {id: "S44OTN", platform: "Android", type: "hacking", reason: "Inf hellburner ability + teleporting", clan: "513589"},
+            {id: "S7UUCO", platform: "Android", type: "hacking", reason: "Redemption Hacking Clan", clan: "429530"},
+            {id: "SB0P91", platform: "Android", type: "hacking", reason: "Infinite Ravana ability", clan: "445431"},
+            {id: "T7VNHY", platform: "PC", type: "hacking", reason: "Speed Bug, No Cooldowns", clan: "476388"},
+            {id: "TPFQ33", platform: "PC", type: "hacking", reason: "Jumping Ravager Bug (Hitbox)", clan: "82572 (DEAD)"},
+            {id: "UA6XBG", platform: "Android", type: "hacking", reason: "Infinite Nether abilities", clan: "458183"},
+            {id: "UD09FD", platform: "iOS", type: "hacking", reason: "Nether infinite dashes", clan: "NO CLAN"},
+            {id: "USLH4Y", platform: "PC", type: "hacking", reason: "Speed hacks", clan: "429530 (Redemption)"},
+            {id: "UX6WCC", platform: "iOS", type: "hacking", reason: "Flying UE Arthur + Blastwaves", clan: "147824 (REN)"},
+            {id: "UYDDO5", platform: "Android", type: "hacking", reason: "Permanent Phaseshift, Noclipping", clan: "81372"},
+            {id: "V3AXH6", platform: "Android", type: "hacking", reason: "Infinite Ravager abilities", clan: "379999"},
+            {id: "V6RT59", platform: "Android", type: "hacking", reason: "No Clip Arthur Infinite Ability", clan: "147824 (REN)"},
+            {id: "WB3YGY", platform: "Android", type: "hacking", reason: "Infinite Ravager abilities", clan: "482757 (DE)"},
+            {id: "WKV4FT", platform: "Android", type: "hacking", reason: "Cronos Leader - Infinite Health", clan: "214007 (CRN)"},
+            {id: "X9O75H", platform: "Android", type: "hacking", reason: "Infinite Ability & Healing (Pathfinder)", clan: "464876"},
+            {id: "XX3BOX", platform: "Android", type: "hacking", reason: "Infinite ability / Mercury Dive", clan: "23491"},
+            {id: "ZZWO2T", platform: "Android", type: "hacking", reason: "Infinite Ocho & Indra ability", clan: "499261 (HTRS)"},
+            {id: "PGNUG9", platform: "Android", type: "hacking", reason: "Flying Luchador infinite ability", clan: "373704"},
+            {id: "9G3GQ7", platform: "Android", type: "hacking", reason: "Infinite ability UE Arthur & Speed", clan: "487732"},
+            {id: "20B1A6", platform: "Android", type: "hacking", reason: "Hellburner No Clip Infinite Ability", clan: "511775"},
+            {id: "42L5WN", platform: "Android", type: "hacking", reason: "Infinite Ability Ravager", clan: "440378"},
+            {id: "SQ3A1M", platform: "Android", type: "hacking", reason: "Infinite Health & Ability", clan: "44690"},
+            {id: "0E9NNX", platform: "Android", type: "tanking", reason: "MK3 & UE gear in Master League", clan: "493084 (EVO)"},
+            {id: "110EDN", platform: "PC", type: "tanking", reason: "MK3 UE Hangar in Silver 3", clan: "367349"},
+            {id: "5YL8DO", platform: "PC/Android", type: "tanking", reason: "MK3 Expert League / Low bot spam", clan: "walker-bros"},
+            {id: "9DS61T", platform: "PC", type: "tanking", reason: "Expert League all MK3", clan: "170473"},
+            {id: "9YWOOB", platform: "PC", type: "tanking", reason: "MK3 in Diamond League", clan: "313517"},
+            {id: "AFXIPF", platform: "Android", type: "tanking", reason: "Bronze 1 with full MK2 hangar", clan: "365032 (THG.)"},
+            {id: "CGCQ3A", platform: "PC", type: "tanking", reason: "Expert III tanker", clan: "437276"},
+            {id: "H51E5D", platform: "Android", type: "tanking", reason: "Gold 2 with full MK2 hangar", clan: "309943 (MAFO)"},
+            {id: "LDMGTG", platform: "Android", type: "tanking", reason: "MK3 Hangar in Diamond League", clan: "NO CLAN"},
+            {id: "LLOPI0", platform: "Android", type: "tanking", reason: "Ultimate Bots in Expert League", clan: "105455"},
+            {id: "OW1LLB", platform: "Android", type: "tanking", reason: "MK3 in Diamond League", clan: "N/A"},
+            {id: "RNPZ21", platform: "Android", type: "tanking", reason: "Squadding with hacker", clan: "18821 (MEXICO)"},
+            {id: "T4BR06", platform: "Android", type: "tanking", reason: "MK3 Expert / Dying on purpose", clan: "422019 (ASBR)"},
+            {id: "U9491Q", platform: "iOS", type: "tanking", reason: "Squadding with hacker", clan: "19852 (MEXICO)"},
+            {id: "WWIQNL", platform: "iOS", type: "tanking", reason: "Squadding with hacker", clan: "19852 (MEXICO)"},
+            {id: "ZZ5RK4", platform: "PC", type: "tanking", reason: "MK3 Hangar in Expert League", clan: "NO CLAN"},
+            {id: "AYUWDI", platform: "Android", type: "tanking", reason: "Expert 1 MK3 UE Hangar", clan: "367811"},
+            {id: "KPSNWV", platform: "Android", type: "tanking", reason: "MK2 in Silver League", clan: "197362 (baRs)"},
+            {id: "OM46EW", platform: "Android", type: "tanking", reason: "Spawning low bots / no shooting", clan: "walker-bros"},
+            {id: "0G07H1", platform: "Android", type: "other", reason: "Squadding with hacker (53CD1Z)", clan: "432255 (TR-AZ)"},
+            {id: "19EWN4", platform: "Android", type: "other", reason: "Squadding with hacker (5SOYJ8)", clan: "296456 (moy)"},
+            {id: "479TP0", platform: "iOS", type: "other", reason: "Impersonating others (Discord)", clan: "450812 (IK)"},
+            {id: "6K3EK7", platform: "iOS", type: "other", reason: "Squadding with cheater", clan: "429530 (Redemption)"},
+            {id: "WACA1X", platform: "iOS", type: "other", reason: "Inappropriate Nickname (Slur)", clan: "290652"},
+            {id: "M2RSZQ", platform: "Android", type: "other", reason: "Self-Destruct / Leaving games", clan: "32410"}
+        ];
+
+        function toggleTheme() {
+            document.body.classList.toggle('hacker-theme');
+            document.getElementById('themeToggle').innerText = document.body.classList.contains('hacker-theme') ? "Theme: Green" : "Theme: Purple";
+        }
+
+        window.onscroll = function() {
+            const btn = document.getElementById('backToTop');
+            btn.style.display = (window.pageYOffset > 300) ? "block" : "none";
+        };
+
+        function authorize() {
+            const input = document.getElementById('accessCode').value;
+            const welcome = document.getElementById('welcomeScreen');
+            const msg = document.getElementById('welcomeMsg');
+            let user = "";
+
+            if (input === "HellsKitchen") user = "Gordon Ramsay";
+            else if (input === "PhoenixRising") user = "Sevro";
+            else {
+                document.getElementById('errorMsg').style.display = "block";
+                return;
+            }
+
+            document.getElementById('loginOverlay').style.display = "none";
+            welcome.style.display = "flex";
+            msg.innerText = "Welcome, " + user;
+            msg.style.animation = "textReveal 3s forwards";
+            document.getElementById('scanner').style.animation = "scanMove 2.5s linear infinite";
+
+            setTimeout(() => {
+                welcome.style.display = "none";
+                document.getElementById('mainContent').style.display = "flex";
+                document.getElementById('themeToggle').style.display = "block";
+                document.body.style.overflow = "auto";
+                document.documentElement.style.overflow = "auto";
+                render(players);
+                document.getElementById('stats').innerText = `TOTAL RECORDS: ${players.length} | SYNCED: ${new Date().toLocaleTimeString()}`;
+            }, 3000);
+        }
+
+        function render(data) {
+            const grid = document.getElementById('playerGrid');
+            grid.innerHTML = '';
+            data.forEach(p => {
+                const card = document.createElement('div');
+                card.className = 'card';
+                card.onclick = () => { navigator.clipboard.writeText(p.id); alert("ID " + p.id + " copied."); };
+                card.innerHTML = `<span class="badge badge-${p.type}">${p.type.toUpperCase()}</span><br><span class="id-text">${p.id}</span><div style="font-size:0.9rem; margin-top:10px;">${p.reason}</div><div style="font-size:0.75rem; color:#888; margin-top:10px; font-family:monospace;">CLAN: ${p.clan} | ${p.platform}</div>`;
+                grid.appendChild(card);
+            });
+        }
+
+        document.getElementById('searchInput').addEventListener('input', (e) => {
+            const val = e.target.value.toLowerCase();
+            const filtered = players.filter(p => p.id.toLowerCase().includes(val) || p.clan.toLowerCase().includes(val) || p.reason.toLowerCase().includes(val));
+            render(filtered);
+        });
+    </script>
+</body>
+</html>
